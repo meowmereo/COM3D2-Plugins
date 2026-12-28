@@ -1,0 +1,17 @@
+# Build output and local settings
+build/
+dist/
+game.path
+
+# Never publish game files, other people's plugins, or data from an installed game
+*.dll
+*.exe
+*.zip
+*.arc
+*.menu
+*.model
+*.tex
+*.mate
+*.log
+*.csv
+__pycache__/
