@@ -11,7 +11,7 @@ Small BepInEx 5 plugins for **COM3D2 JP 2.x x64** (Unity 5.6). Developed on game
 
 ## Install
 
-Close the game, then extract a release zip into the game folder, so the DLL lands in `BepInEx\plugins`. To uninstall, delete that DLL.
+There are no ready downloads yet: build a plugin as described below. Close the game first; the DLL belongs in `BepInEx\plugins` of the game folder. To uninstall, delete it.
 
 ## Build
 
