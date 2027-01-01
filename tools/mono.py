@@ -20,7 +20,8 @@ bleeding = game / 'MonoBleedingEdge'
 new = bleeding.is_dir()
 if new:
     mono = bleeding
-exe = Path(opts.build or root / opts.plugin / 'build').resolve() / 'Check.exe'
+home = next((d for d in (root / opts.plugin, root / 'Patches' / opts.plugin) if d.is_dir()), root / opts.plugin)
+exe = Path(opts.build or home / 'build').resolve() / 'Check.exe'
 if not exe.is_file():
     sys.exit(f'Missing {exe}. Run build.ps1 {opts.plugin} -Test first.')
 os.chdir(exe.parent)

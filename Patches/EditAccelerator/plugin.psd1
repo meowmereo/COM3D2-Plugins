@@ -1,6 +1,6 @@
 @{
     Dll      = 'COM3D2.EditAccelerator.dll'
-    Sources  = '..\Shared\ModIndex.cs', 'Lookups.cs', 'Plugin.cs', 'Tabs.cs'
+    Sources  = '..\..\Shared\ModIndex.cs', 'Lookups.cs', 'Plugin.cs', 'Tabs.cs'
     Refs     = 'mscorlib', 'System', 'System.Core', 'Assembly-CSharp', 'Assembly-CSharp-firstpass', 'UnityEngine', 'Newtonsoft.Json'
     # The hooks target compiler-generated names, so only these exact builds are supported: COM3D2 and COM3D2.5.
     Requires = @{

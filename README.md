@@ -5,9 +5,16 @@ Small BepInEx 5 plugins for **COM3D2 JP 2.x x64** (Unity 5.6), developed on game
 | Plugin | What it does |
 |---|---|
 | [DcmPlay](DcmPlay/README.md) | Song window that finds songs by itself and plays MMD `.vmd` dances fitted to each maid, with or without DanceCameraMotion |
-| [EditAccelerator](EditAccelerator/README.md) | Speeds up the mod list and large item tabs in Maid Edit. Needs ShortMenuLoader 1.5.9, or 1.7 in COM3D2.5 |
-| [FastModScan](FastModScan/README.md) | Shortens startup with a large `Mod` folder, mainly the two full scans by MaidLoader |
-| [XmlConfigFix](XmlConfigFix/README.md) | Stops ModItemExplorer losing its settings on a non-Japanese Windows |
+
+## Patches for other plugins
+
+These do nothing by themselves: each one speeds up or repairs a plugin made by somebody else, whose author has nothing to do with it. Report trouble with a patch here, not to them. Take a patch out when its last column is true for you.
+
+| Patch | For | What it does | No longer needed when |
+|---|---|---|---|
+| [EditAccelerator](Patches/EditAccelerator/README.md) | ShortMenuLoader 1.5.9, or 1.7 in COM3D2.5 | Speeds up the mod list and large item tabs in Maid Edit | ShortMenuLoader has another version: the patch then switches itself off |
+| [FastModScan](Patches/FastModScan/README.md) | MaidLoader 1.5.0 | Shortens startup with a large `Mod` folder, which MaidLoader lists twice | MaidLoader lists it faster by itself |
+| [XmlConfigFix](Patches/XmlConfigFix/README.md) | ModItemExplorer 2.6.0 | Keeps its settings on a Windows that is not Japanese | ModItemExplorer writes its settings as UTF-8 |
 
 ## Install
 
@@ -38,7 +45,9 @@ Game DLLs are needed to compile and must never be committed, so there is no clou
   test/Check.cs   Main(string[] args): args[0] is the game folder; return 0 on success
 ```
 
-Code that more than one plugin needs is in `Shared/` and is compiled into each of them: name it in `plugin.psd1` as `'..\Shared\Shapes.cs'`.
+A patch for somebody else's plugin goes into `Patches/<Name>/` instead and says in its README which plugin and version it is for, and when it can go. `build.ps1` takes the name alone for both.
+
+Code that more than one plugin needs is in `Shared/` and is compiled into each of them: name it in `plugin.psd1` as `'..\Shared\Shapes.cs'`, in a patch `'..\..\Shared\Shapes.cs'`.
 
 The compiler only supports C# 5: no `$"..."`, `?.` or `nameof`.
 

@@ -1,5 +1,7 @@
 # XML Config Fix
 
+*A patch for ModItemExplorer 2.6.0, not a plugin on its own. Take it out when ModItemExplorer writes its settings as UTF-8.*
+
 Stops [ModItemExplorer](https://github.com/kidonaru/COM3D2.ModItemExplorer.Plugin) losing its settings every time the game starts on a Windows that does not use the Japanese system locale.
 
 **Symptom:** `BepInEx\LogOutput.log` contains `'???' is not a valid value for ContentMode`, and item history or favourites with Japanese or Chinese folder names stop working.

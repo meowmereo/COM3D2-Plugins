@@ -1,5 +1,7 @@
 # Fast Mod Scan
 
+*A patch for MaidLoader 1.5.0, not a plugin on its own. Take it out when MaidLoader lists a large `Mod` folder fast by itself.*
+
 Shortens game startup when the `Mod` folder is large.
 
 The Mono version in Unity 5.6 lists folders slowly, and MaidLoader 1.5.0 lists the whole `Mod` folder twice at every start: once to look for `.ks`/`.ogg`, once to build its mod list. This plugin answers those requests with the scanner that [EditAccelerator](../EditAccelerator/README.md) also uses, which reads folders with up to four threads. Other plugins that list all of `Mod` benefit too.

@@ -1,4 +1,4 @@
-# Edit Accelerator 2.1.0
+# Edit Accelerator
 
 Plugin BepInEx cho COM3D2 JP 2.x x64, Unity 5.6, bản **ShortMenuLoader 1.5.9 trong CMI 2.6.5**. Chỉ thay đổi runtime khi nạp danh mục Maid Edit, không đụng đến model, thư viện Mod, preset hay save. Không hứa tăng FPS hay rút ngắn màn hình khởi động.
 
@@ -31,7 +31,7 @@ Plugin BepInEx cho COM3D2 JP 2.x x64, Unity 5.6, bản **ShortMenuLoader 1.5.9 t
 
 ## Build và kiểm tra ngoài game
 
-Từ thư mục gốc của repo, dùng Windows x64, PowerShell 7, Python x64 và compiler .NET Framework đi kèm Windows. Chỉ đường dẫn game một lần như trong [README chung](../README.md):
+Từ thư mục gốc của repo, dùng Windows x64, PowerShell 7, Python x64 và compiler .NET Framework đi kèm Windows. Chỉ đường dẫn game một lần như trong [README chung](../../README.md):
 
 ```powershell
 .\build.ps1 EditAccelerator -Test

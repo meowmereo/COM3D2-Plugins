@@ -1,5 +1,7 @@
 # Edit Accelerator
 
+*A patch for ShortMenuLoader by krypto5863, not a plugin on its own. Take it out when you change to a ShortMenuLoader it does not know; until then it switches itself off.*
+
 Makes Maid Edit handle large mod folders faster in COM3D2 JP 2.x x64. [Tiếng Việt, more detail](README.vi.md).
 
 - Scans the `Mod` folder with up to four threads and replaces the slow mod queue of ShortMenuLoader.

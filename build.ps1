@@ -16,7 +16,9 @@ if (!$GameRoot -and (Test-Path -LiteralPath "$PSScriptRoot\game.path")) { $GameR
 if (!$GameRoot) { throw 'Where is COM3D2? Use -GameRoot, set COM3D2_ROOT, or write the folder into game.path.' }
 if (!(Test-Path -LiteralPath "$GameRoot\COM3D2x64_Data\Managed")) { throw "COM3D2 not found at '$GameRoot'" }
 $game = (Resolve-Path -LiteralPath $GameRoot).Path
+# Patches for other people's plugins have a folder of their own; the name is enough for both
 $dir = Join-Path $PSScriptRoot $Name
+if (!(Test-Path -LiteralPath "$dir\plugin.psd1")) { $dir = Join-Path $PSScriptRoot "Patches\$Name" }
 $spec = Import-PowerShellDataFile -LiteralPath "$dir\plugin.psd1"
 # COM3D2.5 runs on Unity 2022, whose engine is split into many files
 $new = Test-Path -LiteralPath "$game\COM3D2x64_Data\Managed\netstandard.dll"
