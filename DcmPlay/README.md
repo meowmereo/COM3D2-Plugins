@@ -122,6 +122,7 @@ An existing file is never replaced. `-plain` copies rotations only, which gives 
 - No collision: hands can still pass through chest or thighs.
 - Sitting with the hands on the floor is only about as good as before, because the maid's back is much longer than the MMD model's.
 
-`Rig.txt` holds numbers only: where the bones of two bodies are. They were measured on *Tda式初音ミク・アペンド* by Tda (Hatsune Miku Append © Crypton Future Media, INC.) and on the CM3D2 body by KISS. No part of either model is in here. The MIT licence covers the code, not these two models; get them from their makers and keep their terms.
+## Credits
 
-`Faces.txt` says which face of the maid stands for which MMD name. For many names the pair is the one DanceCameraMotion uses (`FaceConverterList.xml`). No code of DCM is in here.
+- **DanceCameraMotion (DCM)**, by its author: the plugin that brought dances with camera and face to this game, and the reason this one exists. Its song lists and folders are read as they are, and many pairs in `Faces.txt`, which says which face of the maid stands for which MMD name, are the ones DCM uses. No code of DCM is in here and DCM does not come with this plugin. Get it from where its author puts it, and read its ReadMe.
+- `Rig.txt` holds numbers only: where the bones of two bodies are. They were measured on *Tda式初音ミク・アペンド* by Tda (Hatsune Miku Append © Crypton Future Media, INC.) and on the CM3D2 body by KISS. No part of either model is in here. The MIT licence covers the code, not these two models; get them from their makers and keep their terms.
