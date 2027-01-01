@@ -122,6 +122,12 @@ An existing file is never replaced. `-plain` copies rotations only, which gives 
 - No collision: hands can still pass through chest or thighs.
 - Sitting with the hands on the floor is only about as good as before, because the maid's back is much longer than the MMD model's.
 
+## Motions, music and support
+
+No motion, camera or music comes with this plugin. What you play with it is your own choice and your own responsibility: read the terms of whoever made the `.vmd`, the model and the song, above all before you share a file, a picture or a video. The author of this plugin does not answer for how such files are used and gives no help with trouble that comes from it, nor with finding files.
+
+Welcome are reports about the plugin itself: a dance that looks wrong, twisted or jumping joints, feet or hands in the wrong place, face, camera or music out of step, errors in the log. Say which song it is, at what time it happens and which version you use, and add a picture if you can. Please do not attach the motion file unless its maker allows that.
+
 ## Credits
 
 - **DanceCameraMotion (DCM)**, by its author: the plugin that brought dances with camera and face to this game, and the reason this one exists. Its song lists and folders are read as they are, and many pairs in `Faces.txt`, which says which face of the maid stands for which MMD name, are the ones DCM uses. No code of DCM is in here and DCM does not come with this plugin. Get it from where its author puts it, and read its ReadMe.
