@@ -30,6 +30,9 @@ namespace DcmPlay
         void Prepare(Track track);   // makes its dance in the background
         bool Prepared { get; }       // what was asked for last is there
         string Folder(Track track);  // or null
+        bool CameraChoice { get; }   // paused, with a camera of the song that can be let go
+        bool CameraFree { get; set; }
+        void Tick();   // every frame, also without the window
     }
 
     sealed class DcmDeck : IDeck
@@ -43,16 +46,23 @@ namespace DcmPlay
         public float Length { get { return Dcm.End; } }
         public string Obstacle { get { return Dcm.Obstacle; } }
         public List<Track> Tracks(bool again) { return Dcm.Tracks(again); }
-        public string Cover(Track track) { return Dcm.Cover(track); }
+        public string Cover(Track track) { return SongFolder.Cover(Dcm.Folder(track)); }
         public bool Play(string label) { return Dcm.Play(label); }
         public void Stop() { Dcm.Stop(); }
         public void Pause() { Dcm.Pause(); }
         public void Seek(float time) { Dcm.Seek(time); }
         public void ToggleWindow() { Dcm.ToggleWindow(); }
+        public void Tick() { Dcm.Tick(); }
         public void Retime() { Dcm.Retime(); }
         public void Prepare(Track track) { Dcm.Prepare(track); }
         public bool Prepared { get { return DcmPlay.Songs.Granted; } }
         public string Folder(Track track) { return Dcm.Folder(track); }
+        public bool CameraChoice { get { return Dcm.CameraChoice; } }
+        public bool CameraFree
+        {
+            get { return Dcm.CameraFree; }
+            set { if (value) Dcm.FreeCamera(); else Dcm.HoldCamera(); }
+        }
     }
 
     // The part of DanceCameraMotion this plugin uses: its song list and its start, pause and stop buttons.
@@ -107,6 +117,7 @@ namespace DcmPlay
             dressing = Property(dress.FieldType, "IsStarting");
             posing = Property(songs.FieldType, "IsPoseCash");
             InstallEnding(harmony, dcm.GetType(space + "CameraManager", true));
+            InstallView(dcm.GetType(space + "MyHelper", true), dcm.GetType(space + "CameraManager", true));
             root = Property(dcm.GetType(space + "MyHelper", true), "RootFolder");
             harmony.Patch(Method(dcm.GetType(space + "FileReader", true), "GetFreeDanceLabel", typeof(string), typeof(bool)), postfix: new HarmonyMethod(typeof(Dcm), "AddFound"));
         }
@@ -243,10 +254,16 @@ namespace DcmPlay
             return Playing;
         }
 
-        public static void Stop() { if (Playing) startOrStop.Invoke(target, null); }
+        public static void Stop()
+        {
+            HoldCamera();
+            if (Playing)
+                startOrStop.Invoke(target, null);
+        }
 
         public static void Pause()
         {
+            HoldCamera();
             bool p = !Paused;
             pause.Invoke(target, new object[] { p });
             paused.SetValue(target, p);
@@ -279,6 +296,7 @@ namespace DcmPlay
                 return;   // looking for DCM is slow
             if (!Ready)
                 return;
+            WatchView();
             WatchEnd();
             if (!Playing || Busy)
                 return;
@@ -319,41 +337,11 @@ namespace DcmPlay
             return Track.Group(entries);
         }
 
-        public static string Cover(Track track)
-        {
-            string dir = Folder(track);
-            if (dir == null)
-                return null;
-            foreach (string name in new[] { "cover", "folder", "thumbnail" })
-                foreach (string end in new[] { ".jpg", ".png", ".jpeg" })
-                    if (File.Exists(Path.Combine(dir, name + end)))
-                        return Path.Combine(dir, name + end);
-            return null;
-        }
+        public static string Folder(Track track) { return SongFolder.Of((string)root.GetValue(null, null), track); }
 
-        public static string Folder(Track track)
-        {
-            if (track.Folder == "")
-                return null;
-            string dir = Path.Combine(Path.Combine((string)root.GetValue(null, null), "song"), track.Folder);
-            return Directory.Exists(dir) ? Path.GetFullPath(dir) : null;
-        }
-
-        // Which maid takes which part is only known when DCM starts; until then the first maid here is the first dancer.
-        // A wrong guess costs nothing but time: the dance is then made at the start, as before.
         public static void Prepare(Track track)
         {
-            var wants = new List<DcmPlay.Songs.Want>();
-            string dir = Folder(track);
-            var here = active.Invoke(maids.GetValue(target), null) as List<Maid>;
-            for (int i = 0; dir != null && here != null && i < track.Dances.Count && i < here.Count; i++)
-            {
-                string f = track.Dances[i];
-                if (!f.EndsWith(".vmd", StringComparison.OrdinalIgnoreCase) || !File.Exists(Path.Combine(dir, f)) || here[i] == null || here[i].body0 == null)
-                    continue;
-                wants.Add(new DcmPlay.Songs.Want { File = Path.Combine(dir, f), Maid = here[i] });
-            }
-            DcmPlay.Songs.Wish(wants);
+            SongFolder.Prepare(Folder(track), track, active.Invoke(maids.GetValue(target), null) as List<Maid>);
         }
 
         public static void ToggleWindow() { window.Invoke(target, new object[] { null }); }

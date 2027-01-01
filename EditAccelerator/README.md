@@ -9,6 +9,8 @@ Makes Maid Edit handle large mod folders faster in COM3D2 JP 2.x x64. [Tiếng V
 
 **Requires exactly ShortMenuLoader 1.5.9**, the build in CMI 2.6.5. With any other build the plugin turns its hooks off.
 
+In COM3D2.5 it works with ShortMenuLoader 1.7 and only speeds up the search for ready-made colours; build it with `-GameRoot` pointing at that game.
+
 ## Settings
 
 `BepInEx\config\local.com3d2.editaccelerator.cfg`. Restart the game after changes.

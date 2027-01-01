@@ -5,18 +5,26 @@ using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
+using Shared;
 using UnityEngine;
 
 namespace DcmPlay
 {
-    [BepInPlugin("com3d2.dcmplay", "DCM Play", "1.6.0")]
+    // What plays the songs
+    public enum Source { Auto, Own, Dcm }
+
+    [BepInPlugin("com3d2.dcmplay", "DCM Play", "2.0.0")]
     [BepInDependency("deathweasel.com3d2.api", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
         const string Target = "COM3D2.DanceCameraMotion.Plugin";
         ConfigEntry<bool> own;
         ConfigEntry<KeyboardShortcut> key, pause, skip;
+        ConfigEntry<Source> source;
+        ConfigEntry<string> folder;
         Player player;
+        IDeck deck;
+        Settings settings;
         Tweaks tweaks;
         ConfigEntry<bool> fit, wrist;
         CameraMain held;   // the camera whose mouse control was taken away
@@ -26,13 +34,17 @@ namespace DcmPlay
         {
             own = Config.Bind("General", "UseMaidBody", true, "Make the dance for each maid's own height, legs and arms. Off: one version for everybody.");
             Config.Bind("General", "CacheMB", 1000, "Converted dances kept in BepInEx\\cache\\DcmPlay. 0 = none.");
+            source = Config.Bind("General", "Player", Source.Auto,
+                "What plays the songs. Auto: DanceCameraMotion if it is installed, else this plugin by itself. Own: always this plugin.");
+            folder = Config.Bind("General", "SongFolder", "",
+                "Without DanceCameraMotion: the folder with songList and song in it. Empty: DCM's folder if there is one, else DcmPlay in the game's folder.");
             key = Config.Bind("Window", "Key", new KeyboardShortcut(KeyCode.LeftBracket, KeyCode.LeftAlt), "Opens and closes the song window.");
             pause = Config.Bind("Window", "PauseKey", new KeyboardShortcut(KeyCode.None), "Pauses the song and goes on, also while the window is hidden.");
             skip = Config.Bind("Window", "NextKey", new KeyboardShortcut(KeyCode.None), "Plays the next song, also while the window is hidden.");
             fit = Config.Bind("Camera", "AutoFit", true, "Fit MMD cameras to the tallest dancing maid. They are made for a smaller model, so without this she fills more of the picture.");
             wrist = Config.Bind("Maid", "SmoothWrists", true, "While dancing: keeps the forearm from jumping when the hand is bent at a right angle. Can be switched during a dance.");
             tweaks = new Tweaks(Path.Combine(Paths.ConfigPath, "com3d2.dcmplay.songs.txt"));
-            shown = player = new Player(new DcmDeck(), tweaks, new Settings
+            settings = new Settings
             {
                 Fit = fit,
                 Next = Config.Bind("Window", "PlayNext", false, "Start the next song in the window when one ends."),
@@ -47,11 +59,10 @@ namespace DcmPlay
                 Favourites = Path.Combine(Paths.ConfigPath, "com3d2.dcmplay.favorites.txt"),
                 Cameras = Path.Combine(Paths.ConfigPath, "com3d2.dcmplay.cameras.txt"),
                 Stages = new Stages(Path.Combine(Paths.ConfigPath, "com3d2.dcmplay.stages.txt"), Config.Bind("Window", "Stage", "", "The room (background) for all songs. Empty: the room you are in. A song can have its own."))
-            }, Logger.LogError);
+            };
             AddButton();
         }
 
-        // DCM is loaded by the UnityInjector loader, later than this plugin
         void Update()
         {
             if (!installed)
@@ -62,9 +73,9 @@ namespace DcmPlay
                 player.Command(0);
             if (skip.Value.IsDown())
                 player.Command(1);
-            Dcm.Tick();   // first: the window has to see that a song is over before DCM ends it
+            deck.Tick();   // first: the window has to see that a song is over before DCM ends it
             player.Update();
-            Wrist.On = wrist.Value && Dcm.Ready && Dcm.Playing;
+            Wrist.On = wrist.Value && deck.Ready && deck.Playing;
             KeepCamera(player.Over);
         }
 
@@ -99,35 +110,60 @@ namespace DcmPlay
 
         bool installed;
 
+        // DCM is loaded by the UnityInjector loader, later than this plugin but before the title screen
         void Install()
         {
-            Assembly dcm = Array.Find(AppDomain.CurrentDomain.GetAssemblies(), a => a.GetName().Name == Target);
-            if (dcm == null)
-            {
-                if (Time.realtimeSinceStartup > 300)
-                { enabled = false; Logger.LogWarning("DanceCameraMotion is not installed."); }
+            Assembly dcm = null;
+            if (source.Value != Source.Own)
+                dcm = Array.Find(AppDomain.CurrentDomain.GetAssemblies(), a => a.GetName().Name == Target);
+            bool title = GameMain.Instance != null && GameMain.Instance.GetNowSceneName() == "SceneTitle";
+            if (dcm == null && !title)
                 return;
-            }
+            if (dcm == null && source.Value == Source.Dcm)
+            { enabled = false; Logger.LogWarning("DanceCameraMotion is not installed."); return; }
             var harmony = new Harmony(Info.Metadata.GUID);
             try
             {
                 long mb = ((ConfigEntry<int>)Config["General", "CacheMB"]).Value;
                 string cache = Path.Combine(Paths.CachePath, "DcmPlay");
-                Songs.Install(harmony, dcm, cache, mb << 20, Measure, Logger.LogInfo, Logger.LogError);
-                Dcm.Install(harmony, dcm, Path.Combine(cache, "found.xml"), Logger.LogInfo, Logger.LogWarning);
-                Adjust.Install(harmony, dcm, tweaks, () => Dcm.SongManager, () => Dcm.Label, Dcm.Dancers, Head, () => fit.Value, Logger.LogInfo, Logger.LogError);
+                Songs.Setup(cache, mb << 20, Measure, Logger.LogInfo, Logger.LogError);
+                deck = dcm != null ? WithDcm(harmony, dcm, cache) : Alone(harmony);
                 Wrist.Install(harmony);
-                Music.Install(harmony, dcm);
                 harmony.Patch(AccessTools.Method(typeof(UICamera), "Update"), prefix: new HarmonyMethod(typeof(Plugin), "GameMouse"));
+                shown = player = new Player(deck, tweaks, settings, Logger.LogError);
                 installed = true;
-                Logger.LogInfo("Ready: DanceCameraMotion " + dcm.GetName().Version + ", " + key.Value + " opens the song window.");
+                string by = dcm != null ? "DanceCameraMotion " + dcm.GetName().Version : "plays by itself";
+                Logger.LogInfo("Ready: " + by + ", " + key.Value + " opens the song window.");
             }
             catch (Exception ex)
             {
                 harmony.UnpatchSelf();
                 enabled = false;
-                Logger.LogError("This DanceCameraMotion version is not supported, nothing was changed. " + ex);
+                string what = dcm != null ? "DanceCameraMotion" : "game";
+                Logger.LogError("This " + what + " version is not supported, nothing was changed. " + ex);
             }
+        }
+
+        IDeck WithDcm(Harmony harmony, Assembly dcm, string cache)
+        {
+            Songs.Install(harmony, dcm);
+            Dcm.Install(harmony, dcm, Path.Combine(cache, "found.xml"), Logger.LogInfo, Logger.LogWarning);
+            Adjust.Install(harmony, dcm, tweaks, () => Dcm.SongManager, () => Dcm.Label, Dcm.Dancers, Head,
+                () => fit.Value, Logger.LogInfo, Logger.LogError);
+            Music.Install(harmony, dcm);
+            return new DcmDeck();
+        }
+
+        IDeck Alone(Harmony harmony)
+        {
+            string root = folder.Value.Trim();
+            string theirs = Path.Combine(Paths.GameRootPath, "Sybaris\\UnityInjector\\Config\\DanceCameraMotion");
+            if (root == "")
+                root = Directory.Exists(theirs) ? theirs : Path.Combine(Paths.GameRootPath, "DcmPlay");
+            Logger.LogInfo("Songs: " + root);
+            var own = new OwnDeck(root, tweaks, Head, () => fit.Value, Logger.LogInfo, Logger.LogWarning);
+            OwnDeck.Install(harmony);
+            return own;
         }
 
         float Head(Maid maid)

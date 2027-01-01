@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace DcmPlay
+namespace Shared
 {
     // Icons and rounded corners, drawn in code: no image files, sharp on any screen.
     static class Shapes
@@ -57,16 +57,12 @@ namespace DcmPlay
                     return Min(Line(p, -0.42f, -0.42f, 0.42f, 0.42f, w), Line(p, -0.42f, 0.42f, 0.42f, -0.42f, w));
                 case "down":
                     return Min(Line(p, -0.5f, 0.22f, 0, -0.28f, w), Line(p, 0, -0.28f, 0.5f, 0.22f, w));
+                case "right":
+                    return Distance("down", new Vector2(p.y, -p.x));
                 case "up":
                     return Distance("down", new Vector2(p.x, -p.y));
                 case "search":
                     return Min(Mathf.Abs(Dot(p, -0.12f, 0.12f, 0.42f)) - w, Line(p, 0.2f, -0.2f, 0.58f, -0.58f, w));
-                case "eye":
-                    return Min(Mathf.Abs(Mathf.Max(Dot(p, 0, -0.4f, 0.8f), Dot(p, 0, 0.4f, 0.8f))) - 0.07f, Dot(p, 0, 0, 0.19f));
-                case "hide":
-                    return Min(Mathf.Max(Distance("eye", p), -Line(p, -0.5f, -0.5f, 0.5f, 0.5f, 0.2f)), Line(p, -0.5f, -0.5f, 0.5f, 0.5f, 0.07f));
-                case "half":
-                    return Min(Mathf.Abs(p.magnitude - 0.55f) - 0.07f, Mathf.Max(p.magnitude - 0.55f, p.x));
                 case "heart":
                     return Heart(p);
                 case "heartline":
@@ -75,6 +71,8 @@ namespace DcmPlay
                     return Min(Dot(p, -0.32f, -0.45f, 0.24f), Dot(p, 0.42f, -0.3f, 0.24f), Line(p, -0.14f, -0.42f, -0.14f, 0.45f, 0.07f), Line(p, 0.6f, -0.28f, 0.6f, 0.6f, 0.07f), Line(p, -0.14f, 0.45f, 0.6f, 0.6f, 0.13f));
                 case "camera":
                     return Min(Area(p, 0.12f, -0.6f, 0.3f, 0.12f, 0.3f, 0.12f, -0.3f, -0.6f, -0.3f), Area(p, 0.05f, 0.32f, 0.02f, 0.68f, 0.3f, 0.68f, -0.3f, 0.32f, -0.02f));
+                case "photo":
+                    return Min(Mathf.Max(Area(p, 0.14f, -0.5f, 0.28f, 0.5f, 0.28f, 0.5f, -0.4f, -0.5f, -0.4f), -Dot(p, 0, -0.06f, 0.3f)), Dot(p, 0, -0.06f, 0.17f), Line(p, -0.16f, 0.46f, 0.16f, 0.46f, 0.09f));
                 case "sliders":
                     float knobs = Min(Dot(p, 0.28f, 0.45f, 0.17f), Dot(p, -0.25f, 0, 0.17f), Dot(p, 0.1f, -0.45f, 0.17f));
                     return Min(knobs, Line(p, -0.6f, 0.45f, 0.6f, 0.45f, 0.06f), Line(p, -0.6f, 0, 0.6f, 0, 0.06f), Line(p, -0.6f, -0.45f, 0.6f, -0.45f, 0.06f));
@@ -101,6 +99,52 @@ namespace DcmPlay
                     if (angle > 0.1f && angle < Pi / 3.2f)
                         ring = Mathf.Min(Dot(p, 0.5f * Mathf.Cos(0.1f), 0.5f * Mathf.Sin(0.1f), w), Dot(p, 0.5f * Mathf.Cos(Pi / 3.2f), 0.5f * Mathf.Sin(Pi / 3.2f), w));
                     return Min(ring, Area(p, 0.03f, 0.22f, 0.12f, 0.5f, 0.42f, 0.78f, 0.12f));
+                case "undo":
+                    return Min(Line(p, -0.5f, 0.2f, 0.2f, 0.2f, w), p.x >= 0.2f ? Mathf.Abs(Dot(p, 0.2f, -0.12f, 0.32f)) - w : 9, Line(p, 0.2f, -0.44f, -0.2f, -0.44f, w), Line(p, -0.52f, 0.2f, -0.26f, 0.46f, w), Line(p, -0.52f, 0.2f, -0.26f, -0.06f, w));
+                case "redo":
+                    return Distance("undo", new Vector2(-p.x, p.y));
+                case "eye":
+                    return Min(Mathf.Abs(Mathf.Max(Dot(p, 0, -0.4f, 0.8f), Dot(p, 0, 0.4f, 0.8f))) - 0.07f, Dot(p, 0, 0, 0.19f));
+                case "person":
+                    return Min(Dot(p, 0, 0.5f, 0.19f), Line(p, 0, 0.14f, 0, -0.12f, 0.13f), Line(p, 0, 0.14f, -0.42f, 0.4f, w), Line(p, 0, 0.14f, 0.42f, -0.06f, w), Line(p, 0, -0.14f, -0.24f, -0.64f, w), Line(p, 0, -0.14f, 0.28f, -0.62f, w));
+                case "shirt":
+                    return Min(Area(p, 0.05f, -0.26f, 0.44f, 0.26f, 0.44f, 0.26f, -0.52f, -0.26f, -0.52f), Line(p, -0.24f, 0.36f, -0.55f, 0.08f, 0.13f), Line(p, 0.24f, 0.36f, 0.55f, 0.08f, 0.13f));
+                case "room":
+                    return Min(Line(p, -0.62f, 0.05f, 0, 0.55f, w), Line(p, 0, 0.55f, 0.62f, 0.05f, w), Line(p, -0.42f, 0.1f, -0.42f, -0.5f, w), Line(p, 0.42f, 0.1f, 0.42f, -0.5f, w), Line(p, -0.42f, -0.5f, 0.42f, -0.5f, w));
+                case "grid":
+                    p = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y));
+                    return Area(p, 0.05f, 0.16f, 0.48f, 0.48f, 0.48f, 0.48f, 0.16f, 0.16f, 0.16f);
+                case "hide":
+                    return Min(Mathf.Max(Distance("eye", p), -Line(p, -0.5f, -0.5f, 0.5f, 0.5f, 0.2f)), Line(p, -0.5f, -0.5f, 0.5f, 0.5f, 0.07f));
+                case "half":
+                    return Min(Mathf.Abs(p.magnitude - 0.55f) - 0.07f, Mathf.Max(p.magnitude - 0.55f, p.x));
+                case "globe":
+                    float side = new Vector2(p.x / 0.26f, p.y / 0.56f).magnitude;
+                    return Min(Mathf.Abs(p.magnitude - 0.56f) - 0.07f, Mathf.Max(Mathf.Abs(side - 1) * 0.26f - 0.055f, p.magnitude - 0.56f), Line(p, -0.52f, 0, 0.52f, 0, 0.055f));
+                case "folder":
+                    return Min(Area(p, 0.08f, -0.52f, 0.2f, 0.52f, 0.2f, 0.52f, -0.42f, -0.52f, -0.42f), Area(p, 0.05f, -0.55f, 0.42f, -0.12f, 0.42f, 0.02f, 0.2f, -0.55f, 0.2f));
+                case "sun":
+                    float spoke = Mathf.Repeat(Mathf.Atan2(p.y, p.x) + Pi / 8, Pi / 4) - Pi / 8;
+                    var ray = new Vector2(p.magnitude * Mathf.Cos(spoke), p.magnitude * Mathf.Sin(spoke));
+                    return Min(Mathf.Abs(p.magnitude - 0.27f) - 0.07f, Line(ray, 0.5f, 0, 0.66f, 0, 0.07f));
+                case "more":
+                    return Min(Dot(p, -0.45f, 0, 0.11f), Dot(p, 0, 0, 0.11f), Dot(p, 0.45f, 0, 0.11f));
+                case "left":
+                    return Distance("down", new Vector2(-p.y, p.x));
+                case "tick":
+                    return Min(Line(p, -0.45f, 0, -0.12f, -0.34f, w), Line(p, -0.12f, -0.34f, 0.48f, 0.36f, w));
+                case "pose":
+                    return Min(Dot(p, 0.12f, 0.62f, 0.15f), Line(p, 0.08f, 0.32f, -0.08f, -0.12f, 0.1f), Line(p, 0.08f, 0.3f, 0.52f, 0.12f, 0.07f),
+                        Line(p, 0.08f, 0.3f, -0.42f, 0.22f, 0.07f), Line(p, -0.08f, -0.12f, 0.3f, -0.36f, 0.08f), Line(p, 0.3f, -0.36f, 0.22f, -0.74f, 0.08f),
+                        Line(p, -0.08f, -0.12f, -0.52f, -0.66f, 0.08f));
+                case "minus":
+                    return Line(p, -0.5f, 0, 0.5f, 0, w);
+                case "plus":
+                    return Min(Line(p, -0.5f, 0, 0.5f, 0, w), Line(p, 0, -0.5f, 0, 0.5f, w));
+                case "less":
+                    return Min(Line(p, -0.6f, 0, 0.6f, 0, 0.24f), 9);
+                case "slots":
+                    return Min(Dot(p, 0, 0.5f, 0.17f), Line(p, 0, 0.14f, 0, -0.55f, 0.13f), Dot(p, -0.55f, 0.4f, 0.13f), Dot(p, -0.55f, 0, 0.13f), Dot(p, -0.55f, -0.4f, 0.13f), Dot(p, 0.55f, 0.4f, 0.13f), Dot(p, 0.55f, 0, 0.13f), Dot(p, 0.55f, -0.4f, 0.13f));
                 default:
                     throw new ArgumentException(icon);
             }
@@ -120,13 +164,32 @@ namespace DcmPlay
 
         static float Cover(float distance, int size) { return Mathf.Clamp01(0.5f - distance * size / 2); }
 
+        // Finer drawings than code can make, side by side in icons.png, which the plugin that uses them carries
+        static readonly string[] sheet = { "hair", "face", "figure", "clothes", "bra", "necklace", "hanger", "stack" };
+        static Color[] drawings;
+
+        static Texture2D FromSheet(int at, int size)
+        {
+            int wide = size * sheet.Length;
+            if (drawings == null)
+            {
+                var all = new Texture2D(1, 1, TextureFormat.ARGB32, false);
+                using (var r = new System.IO.BinaryReader(typeof(Shapes).Assembly.GetManifestResourceStream("icons.png")))
+                    all.LoadImage(r.ReadBytes((int)r.BaseStream.Length));
+                drawings = all.GetPixels();
+                UnityEngine.Object.Destroy(all);
+            }
+            return Draw(size, p => drawings[(int)((p.y + 1) / 2 * size) * wide + at * size + (int)((p.x + 1) / 2 * size)], true);
+        }
+
         public static Sprite Icon(string name)
         {
             Sprite s;
             if (made.TryGetValue(name, out s) && s != null)
                 return s;
             const int size = 96;
-            Texture2D t = Draw(size, p => new Color(1, 1, 1, Cover(Distance(name, p), size)), true);   // smooth when shown small
+            int at = Array.IndexOf(sheet, name);
+            Texture2D t = at < 0 ? Draw(size, p => new Color(1, 1, 1, Cover(Distance(name, p), size)), true) : FromSheet(at, size);   // smooth when shown small
             return made[name] = Sprite.Create(t, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
         }
 

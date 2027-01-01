@@ -5,12 +5,12 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace MaidEdit
+namespace Shared
 {
     // Match Unity 5 Mono: files in native directory order, then child folders in order.
     // Each folder is read once. Flatten only after all workers finish: completion order
     // must never affect mod priority. No persistent list that could go stale on RefreshMod.
-    public sealed class Index
+    public sealed class ModIndex
     {
         sealed class Folder
         {

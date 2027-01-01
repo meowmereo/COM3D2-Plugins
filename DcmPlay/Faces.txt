@@ -1,0 +1,38 @@
+# MMD face morphs and what the maid's face does for them: morph*strength, then the names it goes by.
+# "mouth" in front: a sound of the lyrics. If a song has a file for the lips, these come from there alone.
+mouth	moutha*0.8	あ
+mouth	mouthi*0.6,moutha*0.2	い
+mouth	mouthc*0.4,moutha*0.4	う
+mouth	moutha*0.5,mouthi*0.3	え
+mouth	moutha*0.6,mouthc*0.2	お
+eyes	eyeclose	まばたき はぅ はう
+eyes	eyeclose2	笑い 笑い目 なごみ
+eyes	eyeclose6	ウィンク ウィンク左 左ウィンク
+eyes	eyeclose8	ウィンク右 右ウィンク
+eyes	eyeclose5	ウィンク2 ウィンク2左 ウィンク左2
+eyes	eyeclose7	ウィンク2右 ウィンク右2
+eyes	eyeclose3	じと目 ジト目
+eyes	eyebig	びっくり おどろく 驚き
+eyes	hitomis	瞳小
+brows	mayuv	怒り 怒 怒り目
+brows	mayuv*0.6	真面目
+brows	mayuw	困る 困り 困る2 哀
+brows	mayuw*0.8	悲しむ 悲しい
+brows	mayuup	上 眉上 まゆ上
+brows	mayuup*0.4,mouthup*0.6	にこり にっこり
+lips	mouthup	にやり 口角上げ にこ にこり口 にひひ むふ
+lips	mouthup*0.7	ω ω2 笑い口 わらい口
+lips	mouthuphalf	にやり2 口角上げ左 左口角上げ
+lips	mouthuphalf*0.5	口角上げ右 右口角上げ
+lips	mouthdw	口角下げ ムッ むっ
+lips	mouthhe	∧ へ
+lips	mouths	ワ 大笑い
+lips	moutha*0.3	△ あ2
+lips	mouthc*0.3	口横狭め 口幅小
+lips	mouthi*0.3	口横広げ 口幅大
+lips	tangout,tangopen*0.5,moutha*0.3	ぺろ ぺろっ てへぺろ てへぺろ2
+marks	hohos	照れ ほお赤 頬染め 頬
+marks	hoho2	恥ずかしい 赤面
+marks	namida	涙
+marks	shock	がーん 青ざめ
+limit	moutha*0.8,mouthi*0.6,mouthc*0.4	-

@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using BepInEx;
 using HarmonyLib;
-using MaidEdit;
+using Shared;
 
 namespace FastModScan
 {
@@ -63,7 +63,7 @@ namespace FastModScan
             try
             {
                 // The game passes "C:/COM3D2\Mod". Like Mono, keep that prefix as it is.
-                __result = new Index().Scan(__0);
+                __result = new ModIndex().Scan(__0);
             }
             catch (Exception ex)
             {

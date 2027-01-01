@@ -9,7 +9,7 @@ using Item = SceneEdit.SMenuItem;
 
 namespace MaidEdit
 {
-    // SML 1.5.9 repeats the same searches for every item. They keep their results here, which
+    // SML repeats the same searches for every item. They keep their results here, which
     // changes how long they take and not what they find.
     public static class Lookups
     {
@@ -31,15 +31,20 @@ namespace MaidEdit
         static Stopwatch watch;
         static Action<object> log;
 
-        public static void Install(Harmony h, Assembly sml, Action<object> logger)
+        // The ready-made colours of each item: the same code in SML 1.5.9 and in 1.7 of COM3D2.5
+        public static void InstallColours(Harmony h, Assembly sml)
         {
-            log = logger;
             var closure = sml.GetType("ShortMenuLoader.ShortMenuLoader", true).GetNestedType("<>c__DisplayClass21_0", Flags);
             coloured = closure.GetField("mi", Flags);
             var fixedInit = sml.GetType("ShortMenuLoader.ShortMenuLoader", true).GetNestedType("<FixedInitMenu>d__21", Flags);
             h.Patch(fixedInit.GetMethod("MoveNext", Flags), transpiler: Hook("ColourPatch"), postfix: Hook("Done"));
             h.Patch(sml.GetType("ShortMenuLoader.ShortMenuLoader", true).GetMethod("FixedInitMenu", Flags), prefix: Hook("Forget"));
+        }
 
+        public static void Install(Harmony h, Assembly sml, Action<object> logger)
+        {
+            log = logger;
+            InstallColours(h, sml);
             h.Patch(
                 sml.GetType("ShortMenuLoader.Loaders.VanillaMenuLoad", true).GetNestedType("<VanillaMenuLoadStart>d__5", Flags).GetMethod("MoveNext", Flags),
                 transpiler: Hook("IconPatch"));

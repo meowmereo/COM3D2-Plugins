@@ -82,6 +82,15 @@ class Check
         while (!clock.Step(0, 0.016f))
             Assert(++frames < 100, "The end was not noticed");
         Assert(frames > 50, "Too early: " + frames);
+        clock.Again();
+        frames = 0;
+        while (!clock.Step(0, 0.016f))
+        {
+            Assert(!clock.Moving, "It stands still, it does not move");
+            Assert(++frames < 100, "The end was not noticed a second time");
+        }
+        clock.Again();
+        Assert(!clock.Step(1, 0.016f) && clock.Moving, "A song that repeats moves again");
         Console.WriteLine("Ending checked, noticed after " + frames + " frames");
     }
 
@@ -300,6 +309,66 @@ class Check
 
     static float Last(byte[] anm, string bone, int channel) { var k = Parse(anm)[bone][channel]; return k[k.Count - 1][1]; }
 
+    static byte[] FaceFile(params object[] keys)
+    {
+        var m = new MemoryStream();
+        var w = new BinaryWriter(m);
+        var head = new byte[50];
+        System.Text.Encoding.ASCII.GetBytes("Vocaloid Motion Data 0002").CopyTo(head, 0);
+        w.Write(head);
+        w.Write(0);
+        w.Write(keys.Length / 3);
+        for (int i = 0; i < keys.Length; i += 3)
+        {
+            var name = new byte[15];
+            ((byte[])keys[i]).CopyTo(name, 0);
+            w.Write(name);
+            w.Write((int)keys[i + 1]);
+            w.Write((float)keys[i + 2]);
+        }
+        return m.ToArray();
+    }
+
+    // What plays without DCM: camera, face and clock
+    static void CheckOwnPlayer()
+    {
+        var film = new Film(CameraFile());
+        V3 at, turn;
+        double angle;
+        double[][] places = { new[] { -5, 1, 2.0 }, new[] { 0, 1, 2.0 }, new[] { 30, 1, 3.0 }, new[] { 90, 1.5, 4 }, new[] { 500, 2, 4.0 } };
+        foreach (double[] w in places)
+        {
+            film.At(w[0], out at, out turn, out angle);
+            bool there = Math.Abs(at.x) + Math.Abs(at.y - w[1]) + Math.Abs(at.z - w[2]) < 0.002;
+            Assert(there && angle == 30 && turn.y == 180, "Camera at frame " + w[0] + ": " + at.x + " " + at.y + " " + at.z);
+        }
+        byte[] a = { 0x82, 0xA0 }, i = { 0x82, 0xA2 };
+        byte[] blink = { 0x82, 0xDC, 0x82, 0xCE, 0x82, 0xBD, 0x82, 0xAB }, smile = { 0x8F, 0xCE, 0x82, 0xA2 };
+        byte[] first = FaceFile(a, 0, 0f, a, 10, 1f, a, 20, 0f, i, 10, 0f, i, 20, 1f, blink, 0, 1f, smile, 0, 1f);
+        var v = new Dictionary<string, float>();
+        new Face(first, 0, null, 0).At(15, v);
+        Assert(Math.Abs(v["moutha"] - 0.5) < 0.001 && Math.Abs(v["mouthi"] - 0.3) < 0.001,
+            "One sound goes over into the next: " + v["moutha"] + " " + v["mouthi"]);
+        Assert(v["eyeclose"] == 1 && v["eyeclose2"] == 0, "A closed eye is not closed twice");
+        new Face(first, 5, FaceFile(i, 0, 1f), 0).At(15, v);
+        Assert(Math.Abs(v["moutha"] - 0.2) < 0.001 && Math.Abs(v["mouthi"] - 0.6) < 0.001, "Lips come from their own file");
+        var clock = new DcmPlay.Clock();
+        clock.Set(3);
+        clock.Step(3, 0.02f);
+        Assert(clock.Time == 3, "Waits until the music is heard");
+        float music = 3, last = 3;
+        for (int n = 0; n < 300; n++)
+        {
+            music += n % 3 == 2 ? 0.048f : 0;   // the music's time comes in steps
+            clock.Step(music, 0.016f);
+            bool even = clock.Time > last && clock.Time - last < 0.03f && Math.Abs(clock.Time - music) < 0.05f;
+            Assert(n < 3 || even, "Even steps: " + clock.Time + " " + music);
+            last = clock.Time;
+        }
+        clock.Step(60, 0.016f);
+        Assert(clock.Time == 60, "A jump is followed at once");
+    }
+
     static int Main(string[] args)
     {
         try
@@ -339,7 +408,9 @@ class Check
             tall.Offsets["Bip01 L Foot"] = new V3(-0.45, 0, 0);
             tall.Offsets["Bip01 R Foot"] = new V3(-0.45, 0, 0);
             Maid a = NewMaid(false), b = NewMaid(false), man = NewMaid(true);
-            Songs.Install(harmony, dcm, cache, 1 << 20, m => ReferenceEquals(m, b) ? tall : new Body(), log.Add, errors.Add);
+            CheckOwnPlayer();
+            Songs.Setup(cache, 1 << 20, m => ReferenceEquals(m, b) ? tall : new Body(), log.Add, errors.Add);
+            Songs.Install(harmony, dcm);
 
             object dance = Activator.CreateInstance(t);
             var data = (IDictionary)t.GetField("customAnimationData", all).GetValue(dance);

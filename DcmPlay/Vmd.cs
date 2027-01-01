@@ -74,10 +74,28 @@ namespace DcmPlay
                 l.Sort((a, b) => a.Key.CompareTo(b.Key));
         }
 
-        static long Left(BinaryReader r) { return r.BaseStream.Length - r.BaseStream.Position; }
+        // At the first bone key's count, whatever the age of the file
+        public static BinaryReader Open(byte[] data)
+        {
+            var r = new BinaryReader(new MemoryStream(data, false));
+            string magic = Text(r, 30);
+            if (!magic.StartsWith("Vocaloid Motion Data"))
+                throw new InvalidDataException("not a VMD file");
+            Text(r, magic == "Vocaloid Motion Data file" ? 10 : 20);
+            return r;
+        }
+
+        // Over one section: a count and that many entries
+        public static void Skip(BinaryReader r, int size)
+        {
+            if (Left(r) >= 4)
+                r.BaseStream.Seek(Math.Min((long)r.ReadUInt32() * size, Left(r)), SeekOrigin.Current);
+        }
+
+        public static long Left(BinaryReader r) { return r.BaseStream.Length - r.BaseStream.Position; }
 
         // Names are Shift-JIS. The game's Mono has no such encoding, Windows does.
-        static string Text(BinaryReader r, int size)
+        public static string Text(BinaryReader r, int size)
         {
             byte[] b = r.ReadBytes(size);
             int n = Array.IndexOf(b, (byte)0);
@@ -136,7 +154,12 @@ namespace DcmPlay
 
         static double Ease(byte[] c, int i, double x)
         {
-            double x1 = c[i] / 127.0, y1 = c[4 + i] / 127.0, x2 = c[8 + i] / 127.0, y2 = c[12 + i] / 127.0;
+            return Ease(c[i] / 127.0, c[4 + i] / 127.0, c[8 + i] / 127.0, c[12 + i] / 127.0, x);
+        }
+
+        // MMD's curve through (x1,y1) and (x2,y2): how far the movement is when x of the time is over
+        public static double Ease(double x1, double y1, double x2, double y2, double x)
+        {
             if (x1 == y1 && x2 == y2)
                 return x;
             double lo = 0, hi = 1, t = x;

@@ -18,14 +18,20 @@ if (!(Test-Path -LiteralPath "$GameRoot\COM3D2x64_Data\Managed")) { throw "COM3D
 $game = (Resolve-Path -LiteralPath $GameRoot).Path
 $dir = Join-Path $PSScriptRoot $Name
 $spec = Import-PowerShellDataFile -LiteralPath "$dir\plugin.psd1"
-$out = "$dir\build"
+# COM3D2.5 runs on Unity 2022, whose engine is split into many files
+$new = Test-Path -LiteralPath "$game\COM3D2x64_Data\Managed\netstandard.dll"
+$out = $new ? "$dir\build\com3d2.5" : "$dir\build"
 $dll = "$out\$($spec.Dll)"
-$refs = @($spec.Refs | ForEach-Object { "/r:$game\COM3D2x64_Data\Managed\$_.dll" }) + "/r:$game\BepinEx\core\BepInEx.dll", "/r:$game\BepinEx\core\0Harmony.dll"
+$names = @($spec.Refs)
+if ($new) { $names += 'netstandard'; $names += (Get-ChildItem "$game\COM3D2x64_Data\Managed\UnityEngine.*Module.dll").BaseName }
+$refs = @($names | ForEach-Object { "/r:$game\COM3D2x64_Data\Managed\$_.dll" }) + "/r:$game\BepinEx\core\BepInEx.dll", "/r:$game\BepinEx\core\0Harmony.dll"
 # Another plugin of this folder that this one can talk to; build that one first
 $refs += @($spec.Beside | Where-Object { $_ } | ForEach-Object { "/r:$PSScriptRoot\$_" })
 New-Item -ItemType Directory -Force $out | Out-Null
 if (($Install -or $Pack) -and (Test-Path -LiteralPath "$PSScriptRoot\tools\check.py")) {
-    python -X utf8 "$PSScriptRoot\tools\check.py"
+    # One plugin's unfinished work does not hold up another; a release looks at everything
+    $only = $Pack ? @() : @($Name)
+    python -X utf8 "$PSScriptRoot\tools\check.py" @only
     if ($LASTEXITCODE) { throw 'Check failed' }
 }
 
@@ -37,20 +43,13 @@ $embed = $spec.Resources ? @($spec.Resources | ForEach-Object { "/resource:$dir\
 Compile (@('/target:library', "/out:$dll") + $embed + @($spec.Sources | ForEach-Object { "$dir\$_" }))
 if ($Test) {
     Compile '/target:exe', "/out:$out\Check.exe", "/r:$dll", "/r:$game\BepinEx\core\Mono.Cecil.dll", "$dir\test\Check.cs"
-    python "$PSScriptRoot\tools\mono.py" $Name --game $game
+    python "$PSScriptRoot\tools\mono.py" $Name --game $game --build $out
     if ($LASTEXITCODE) { throw 'Tests failed' }
 }
 if ($Install) {
     if (Get-Process COM3D2* -ErrorAction SilentlyContinue | Where-Object { !$_.Path -or $_.Path -like "$game\*" }) { throw 'Close COM3D2 first' }
     foreach ($file in $spec.Requires ? @($spec.Requires.Keys) : @()) {
-        if ((Get-FileHash -LiteralPath "$game\$file").Hash -ne $spec.Requires[$file]) { throw "Unsupported version: $file" }
-    }
-    # The version that goes out is kept in old\ next to this repository
-    $now = "$game\BepinEx\plugins\$($spec.Dll)"
-    if ((Test-Path -LiteralPath $now) -and (Get-FileHash -LiteralPath $now).Hash -ne (Get-FileHash -LiteralPath $dll).Hash) {
-        $keep = "$(Split-Path $PSScriptRoot)\old\$Name\$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-        New-Item -ItemType Directory -Force $keep | Out-Null
-        Copy-Item -LiteralPath $now -Destination $keep
+        if ((Get-FileHash -LiteralPath "$game\$file").Hash -notin $spec.Requires[$file]) { throw "Unsupported version: $file" }
     }
     Copy-Item -LiteralPath $dll -Destination "$game\BepinEx\plugins" -Force
     Get-FileHash -LiteralPath "$game\BepinEx\plugins\$($spec.Dll)"

@@ -103,7 +103,12 @@ class Check
         }
         typeof(Lookups).GetMethod("End", Flags).Invoke(null, null);
 
-        closure = sml.GetType("ShortMenuLoader.ShortMenuLoader").GetNestedType("<>c__DisplayClass21_0", Flags);
+        CheckColours(sml);
+    }
+
+    static void CheckColours(Assembly sml)
+    {
+        var closure = sml.GetType("ShortMenuLoader.ShortMenuLoader").GetNestedType("<>c__DisplayClass21_0", Flags);
         var names = new[] { "a_red.menu", "a_blue.menu", "b_red.menu", "b_z1.menu", "b_z2.menu", "c.menu" };
         var lists = Enumerable.Range(0, 2)
             .Select(n => Enumerable.Range(0, 300).Select(i => new Item { m_strMenuFileName = i + names[(i * 7 + n) % 6] }).ToList())
@@ -152,6 +157,13 @@ class Check
             string dll = args[0] + "\\BepinEx\\plugins\\COM3D2.ShortMenuLoader.dll";
             var asm = stock ? Headless(dll) : Assembly.LoadFrom(dll);
             var h = new Harmony("local.edit.check");
+            if (asm.GetType("ShortMenuLoader.QuickEdit") == null)
+            {
+                Lookups.InstallColours(h, asm);
+                CheckColours(asm);
+                Console.WriteLine("PASS");
+                return 0;
+            }
             Engine.Install(h, asm, !stock, stock ? -1 : 0, Console.WriteLine);
             var sml = asm.GetType("ShortMenuLoader.ShortMenuLoader");
             var gs = asm.GetType("ShortMenuLoader.Loaders.GsModMenuLoad");
@@ -290,7 +302,7 @@ class Check
                 );
                 Assert(new FileInfo(csv).Length > len, "Missing CSV");
                 Assert(
-                    Index.Unique(new[] { "a", "a", "b", "c" }, 2).SequenceEqual(new[] { "a", "b" }),
+                    Shared.ModIndex.Unique(new[] { "a", "a", "b", "c" }, 2).SequenceEqual(new[] { "a", "b" }),
                     "icon limit"
                 );
                 // Mods may have been added, changed or removed since the game last saved its

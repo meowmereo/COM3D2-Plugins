@@ -29,13 +29,17 @@ namespace DcmPlay
         static MethodInfo play, delay, toMan, find;
         static Type reader;
 
-        public static void Install(Harmony harmony, Assembly dcm, string cacheFolder, long cacheBytes, Func<Maid, Body> body, Action<string> onInfo, Action<string> onError)
+        public static void Setup(string cacheFolder, long cacheBytes, Func<Maid, Body> body, Action<string> onInfo, Action<string> onError)
         {
             cache = cacheFolder;
             limit = cacheBytes;
             measure = body;
             info = onInfo;
             error = onError;
+        }
+
+        public static void Install(Harmony harmony, Assembly dcm)
+        {
             const string space = "COM3D2.DanceCameraMotion.Plugin.";
             Type t = dcm.GetType(space + "CustomAnimationManager", true);
             reader = dcm.GetType(space + "FileReader", true);
@@ -65,7 +69,7 @@ namespace DcmPlay
         // ReadCustomAnimationData(folder, name, isCustomAnm, isMan, animationTimeAdjustment)
         static bool Read(object __instance, string __0, string __1, bool __2, bool __3, float __4)
         {
-            if (__1 == null || !__1.EndsWith(".vmd", StringComparison.OrdinalIgnoreCase))
+            if (!IsVmd(__1))
                 return true;
             try
             {
@@ -101,6 +105,13 @@ namespace DcmPlay
             catch (Exception ex) { error("Cannot play " + __1 + ": " + ex); }
             return false;
         }
+
+        public static bool IsVmd(string file) { return file != null && file.EndsWith(".vmd", StringComparison.OrdinalIgnoreCase); }
+
+        // Without DCM: the dances of the song before may go, then one for each maid
+        public static void NewSong() { started = true; Forget(); }
+
+        public static byte[] For(string file, Maid maid) { return Make(file, measure(maid)); }
 
         static void Clear() { entries.Clear(); ready.Clear(); used.Clear(); }
 

@@ -1,11 +1,11 @@
 # COM3D2 plugins
 
-Small BepInEx 5 plugins for **COM3D2 JP 2.x x64** (Unity 5.6). Developed on game 2.49.5 with CMI 2.6.5. Not made for COM3D2.5 / 3.x.
+Small BepInEx 5 plugins for **COM3D2 JP 2.x x64** (Unity 5.6), developed on game 2.49 with CMI 2.6.5. Some also run in COM3D2.5 (3.49, Unity 2022); their README says so.
 
 | Plugin | What it does |
 |---|---|
-| [DcmPlay](DcmPlay/README.md) | Song window for DanceCameraMotion that finds songs by itself and plays MMD `.vmd` dances fitted to each maid |
-| [EditAccelerator](EditAccelerator/README.md) | Speeds up the mod list and large item tabs in Maid Edit. Needs ShortMenuLoader 1.5.9 |
+| [DcmPlay](DcmPlay/README.md) | Song window that finds songs by itself and plays MMD `.vmd` dances fitted to each maid, with or without DanceCameraMotion |
+| [EditAccelerator](EditAccelerator/README.md) | Speeds up the mod list and large item tabs in Maid Edit. Needs ShortMenuLoader 1.5.9, or 1.7 in COM3D2.5 |
 | [FastModScan](FastModScan/README.md) | Shortens startup with a large `Mod` folder, mainly the two full scans by MaidLoader |
 | [XmlConfigFix](XmlConfigFix/README.md) | Stops ModItemExplorer losing its settings on a non-Japanese Windows |
 
@@ -37,6 +37,8 @@ Game DLLs are needed to compile and must never be committed, so there is no clou
   README.md
   test/Check.cs   Main(string[] args): args[0] is the game folder; return 0 on success
 ```
+
+Code that more than one plugin needs is in `Shared/` and is compiled into each of them: name it in `plugin.psd1` as `'..\Shared\Shapes.cs'`.
 
 The compiler only supports C# 5: no `$"..."`, `?.` or `nameof`.
 

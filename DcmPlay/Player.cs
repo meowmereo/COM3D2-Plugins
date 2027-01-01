@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using BepInEx.Configuration;
+using Shared;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -111,7 +112,7 @@ namespace DcmPlay
 
         sealed class Art { public Image Box; public Text Letter; public RawImage Picture; public Mask Mask; }
         sealed class Row { public RectTransform Rect; public Image Back, Heart, More; public Art Art; public Text Title, Info; public Track Track; }
-        sealed class Deck { public Art Art; public Text Title, Info, Now, End, Camera; public GameObject CameraButton; public Slider Slider; public Image Play, Next, Shuffle; public float Width; }
+        sealed class Deck { public Art Art; public Text Title, Info, Now, End, Camera; public GameObject CameraButton; public Slider Slider; public Image Play, Next, Shuffle, View; public float Width; }
 
         public Player(IDeck deck, Tweaks tweaks, Settings settings, Action<string> error)
         {
@@ -218,7 +219,7 @@ namespace DcmPlay
                 { if (set.Again.Value) Play(chosen, cameraIndex); else Step(1, 0); }
                 Ahead();
                 if (visible)
-                { Hiding(); Progress(); }
+                { Hiding(); Progress(); ShowView(); }
             }
             catch (Exception ex) { current = null; asked = null; goOn = seekTo = -1; seeking = false; Say("Something went wrong, see LogOutput.log"); error(ex.ToString()); }
         }
@@ -1097,7 +1098,8 @@ namespace DcmPlay
             if (set.Stages != null)
                 c.Add(new Choice { Text = "Stage for all songs…", Do = () => ShowStages(null, button) });
             c.Add(new Choice { Text = "Look for new songs", Do = () => Load(true) });
-            c.Add(new Choice { Text = "Open DCM's own window", Do = deck.ToggleWindow });
+            if (deck is DcmDeck)
+                c.Add(new Choice { Text = "Open DCM's own window", Do = deck.ToggleWindow });
             Menu(button, c, 310);
         }
 
@@ -1338,7 +1340,37 @@ namespace DcmPlay
             Clicks(play, () => todo = PlayOrPause);
             d.Play = Picture(play.transform, "icon", (p - q) / 2, (p - q) / 2, q, q, Shapes.Icon("play"), Color.white);
             IconButton(parent, "next", middle + 36 * k, down, b, i, bright, () => Step(1));
-            d.Next = IconButton(parent, "queue", middle + 96 * k - (k < 1 ? 8 : 0), down, b, 20 * k, dim, AfterSong);
+            float right = middle + 96 * k - (k < 1 ? 8 : 0);
+            d.Next = IconButton(parent, "queue", right, down, b, 20 * k, dim, AfterSong);
+            d.View = IconButton(parent, "camera", k < 1 ? right : middle + 134, down, b, 20 * k, accent, FreeOrHold);
+            var at = (RectTransform)d.View.transform.parent;
+            var hover = at.gameObject.AddComponent<Hover>();
+            hover.On = on => Hint(on ? at : null, deck.CameraFree ? "Back to the song's camera" : "Let go of the camera");
+            at.gameObject.SetActive(false);
+        }
+
+        // Only while the song is paused: lit, the song holds the camera; not lit, the mouse moves it
+        void FreeOrHold()
+        {
+            if (!deck.CameraChoice)
+                return;
+            deck.CameraFree = !deck.CameraFree;
+            Say(deck.CameraFree ? "Free camera" : "Camera of the song");
+        }
+
+        void ShowView()
+        {
+            bool on = current != null && deck.CameraChoice;
+            foreach (Deck d in decks)
+            {
+                GameObject button = d.View.transform.parent.gameObject;
+                d.View.color = deck.CameraFree ? dim : accent;
+                if (button.activeSelf == on)
+                    continue;
+                button.SetActive(on);
+                if (d.Width < 200)   // the small bar has one place for both
+                    d.Next.transform.parent.gameObject.SetActive(!on);
+            }
         }
 
         // Stop, the next song, this song again

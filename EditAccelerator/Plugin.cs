@@ -10,17 +10,23 @@ using System.Threading;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
+using Shared;
 using UnityEngine;
 using Item = SceneEdit.SMenuItem;
 
 namespace MaidEdit
 {
-    [BepInPlugin(Id, "Edit Accelerator", "2.1.0")]
-    [BepInDependency("ShortMenuLoader")]
+    [BepInPlugin(Id, "Edit Accelerator", "2.2.1")]
+    // Both soft: SML has another id in COM3D2.5. Without SML the plugin says so and does nothing.
+    [BepInDependency("ShortMenuLoader", BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency("org.krypto5863.com3d2.shortmenuloader", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("ShortMenuVanillaDatabase", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
         const string Id = "local.com3d2.editaccelerator";
+
+        // SML 1.7 of COM3D2.5: that game lists files and draws icons fast enough by itself, only the colours are slow
+        static readonly Guid NewSml = new Guid("68fc8a19-64cb-484e-8546-2f8b5a92bdbf");
 
         void LateUpdate()
         {
@@ -54,6 +60,13 @@ namespace MaidEdit
                 foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
                     if (a.GetName().Name == "COM3D2.ShortMenuLoader")
                         sml = a;
+                if (sml != null && sml.ManifestModule.ModuleVersionId == NewSml)
+                {
+                    if (fast)
+                        Lookups.InstallColours(hooks, sml);
+                    Logger.LogInfo("COM3D2.5: " + (fast ? "faster colours" : "off"));
+                    return;
+                }
                 Engine.Install(hooks, sml, fast, cap, Logger.LogInfo);
                 BepInEx.Logging.Logger.Listeners.Add(new Profile());
                 var lookups = new Harmony(Id + ".lookups");
@@ -370,7 +383,7 @@ namespace MaidEdit
 
         public static IEnumerable<string> Limit(IEnumerable<string> queue)
         {
-            return Index.Unique(queue, Cap);
+            return ModIndex.Unique(queue, Cap);
         }
 
         public static string[] Scan(string path, string pattern, SearchOption option)
@@ -392,7 +405,7 @@ namespace MaidEdit
             {
                 try
                 {
-                    result = new Index().Scan(path);
+                    result = new ModIndex().Scan(path);
                 }
                 catch (Exception ex)
                 {
@@ -441,7 +454,7 @@ namespace MaidEdit
                     continue;
                 }
                 dict.Add(key, path);
-                if (!Index.Variant(key))
+                if (!ModIndex.Variant(key))
                     keys.Add(key);
             }
             Variants = dict.Count - keys.Count;

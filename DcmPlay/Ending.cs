@@ -15,6 +15,9 @@ namespace DcmPlay
 
         public void Reset() { last = -1; still = 0; ran = false; }
 
+        // Tells once more if the clock does not go on
+        public void Again() { still = 0; }
+
         // Long frames count as a tenth of a second, so that one hitch is not taken for the end
         public bool Step(float time, float passed)
         {
@@ -31,17 +34,19 @@ namespace DcmPlay
         }
     }
 
-    // DCM makes the screen black for the last seconds of a song, which also takes the mouse away, and can fail to undo it:
+    // DCM darkens the last seconds of a song (fadeOutTime in its Setting.xml) while the maids still dance. That is left out here;
+    // the short black screen while the next song is loaded stays.
+    // DCM can also hang at the end, or leave the screen black, which takes the mouse away too:
     // - It ends a song when it sees the clock in the last half second. A hitch there and the music is over, its clock is back
     //   at the start, and the song never ends.
-    // - After going back or pausing in those seconds the screen stays black.
+    // - Black asked for by a dance's own file stays after going back or pausing.
     // Only a black screen made by DCM is touched here, never the game's own.
     public static partial class Dcm
     {
         const float PrepareAtMost = 20;
         static readonly Standstill clock = new Standstill();
         static FieldInfo look, fadeOut;
-        static bool over, mine;
+        static bool over, mine, told;
         static float dark, preparing;
         static int level;
 
@@ -59,8 +64,8 @@ namespace DcmPlay
         // Lets DCM end, repeat or go on to the next song in its own way
         static void AfterTime(ref float __result) { if (over) __result = Math.Max(__result, End + 0.01f); }
 
-        // While a song is paused in its last seconds DCM asks for black again in every frame
-        static bool BeforeFade(bool __1) { return __1 || !Ready || !Playing || !Paused; }
+        // DCM only takes time for black at the end of a song. While it loads one, black comes at once.
+        static bool BeforeFade(float __0, bool __1) { return __1 || __0 <= 0; }
 
         static void NoteFade(bool __1)
         {
@@ -73,7 +78,6 @@ namespace DcmPlay
 
         static void WatchEnd()
         {
-            bool asked = over;
             over = false;
             float passed = Math.Min(UnityEngine.Time.unscaledDeltaTime, 0.1f);
             CameraMain c = Camera;
@@ -88,11 +92,17 @@ namespace DcmPlay
             { warn("DCM did not get the maids ready for " + Label + ", stopped."); preparing = 0; Stop(); return; }
 
             if (!on || busy || Paused)
-                clock.Reset();
-            else if (asked && black)
-            { info("DCM does not end songs by itself (its setting), stopped."); clock.Reset(); Stop(); return; }
+            { clock.Reset(); told = false; }
             else if (clock.Step(Time, passed))
-            { over = true; clock.Reset(); return; }
+            {
+                if (told)
+                { info("DCM does not end songs by itself (its setting), stopped."); clock.Reset(); told = false; Stop(); return; }
+                over = told = true;
+                clock.Again();
+                return;
+            }
+            else if (clock.Moving)
+                told = false;
 
             bool wrong = black && !busy && (!on || Paused || clock.Moving && Time < End - (float)fadeOut.GetValue(look.GetValue(target)) - 0.2f);
             dark = wrong ? dark + passed : 0;
